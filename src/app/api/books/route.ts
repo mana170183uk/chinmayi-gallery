@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parsePounds } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -24,8 +25,8 @@ export async function POST(request: NextRequest) {
         slug,
         author: body.author || "Chinmayi",
         description: body.description || "",
-        price: body.price ? parseInt(body.price) : null,
-        originalPrice: body.originalPrice ? parseInt(body.originalPrice) : null,
+        price: parsePounds(body.price) || null,
+        originalPrice: parsePounds(body.originalPrice) || null,
         imageUrl: body.imageUrl || null,
         pdfUrl: body.pdfUrl || null,
         amazonUrl: body.amazonUrl || null,
@@ -69,8 +70,8 @@ export async function PUT(request: NextRequest) {
         title: body.title,
         author: body.author,
         description: body.description,
-        price: body.price ? parseInt(body.price) : null,
-        originalPrice: body.originalPrice ? parseInt(body.originalPrice) : null,
+        price: parsePounds(body.price) || null,
+        originalPrice: parsePounds(body.originalPrice) || null,
         imageUrl: body.imageUrl,
         pdfUrl: body.pdfUrl,
         amazonUrl: body.amazonUrl,

@@ -15,6 +15,17 @@ interface Props {
 
 export default function ArtworkDetailClient({ artwork, related }: Props) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const hasBoth = artwork.price > 0 && !!artwork.framedPrice && artwork.framedPrice > 0;
+  const [framed, setFramed] = useState(false);
+  // Put the chosen version in the cart. Framed gets its own cart id so a buyer
+  // can have both versions, and the order shows "(Framed)".
+  const addChosenToCart = () => {
+    if (hasBoth && framed) {
+      addToCart({ id: `${artwork.id}-framed`, kind: "artwork", title: `${artwork.title} (Framed)`, price: artwork.framedPrice!, imageUrl: artwork.imageUrl, slug: artwork.slug, subtitle: artwork.medium });
+    } else {
+      addToCart(artwork);
+    }
+  };
 
   return (
     <section className="min-h-screen pt-32 sm:pt-36 md:pt-40 pb-20 sm:pb-24 relative z-[1]">
@@ -97,11 +108,24 @@ export default function ArtworkDetailClient({ artwork, related }: Props) {
             <div className="text-[12px] mb-8" style={{ color: "var(--text3)" }}>Certificate of Authenticity included</div>
 
             {artwork.badge !== "sold" && artwork.badge !== "nfs" && artwork.badge !== "unavailable" && (
+              <>
+              {hasBoth && (artworkPrice(artwork) > 0) && (
+                <div className="flex gap-2 mb-4" role="radiogroup" aria-label="Choose framed or unframed">
+                  {[{ v: false, label: `Unframed \u00b7 \u00a3${artwork.price.toLocaleString()}` }, { v: true, label: `Framed \u00b7 \u00a3${artwork.framedPrice!.toLocaleString()}` }].map((o) => (
+                    <button key={o.label} type="button" role="radio" aria-checked={framed === o.v} onClick={() => setFramed(o.v)}
+                      className="px-4 py-2 rounded-md text-[13px] font-semibold border transition-colors"
+                      style={{ borderColor: framed === o.v ? "var(--gold)" : "var(--border)", color: framed === o.v ? "var(--gold)" : "var(--text2)" }}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="flex gap-2 sm:gap-3 items-center flex-wrap mb-10">
-                <button onClick={() => addToCart(artwork)} className="flex-1 basis-full sm:basis-auto sm:min-w-[200px] inline-flex items-center justify-center gap-2.5 px-6 sm:px-10 py-3 sm:py-4 rounded-md font-bold text-[13px] tracking-wider uppercase transition-all hover:-translate-y-0.5 hover:shadow-lg" style={{ background: "linear-gradient(135deg, var(--gold), var(--gold2))", color: "#1A1830" }}>Add to Cart</button>
+                <button onClick={addChosenToCart} className="flex-1 basis-full sm:basis-auto sm:min-w-[200px] inline-flex items-center justify-center gap-2.5 px-6 sm:px-10 py-3 sm:py-4 rounded-md font-bold text-[13px] tracking-wider uppercase transition-all hover:-translate-y-0.5 hover:shadow-lg" style={{ background: "linear-gradient(135deg, var(--gold), var(--gold2))", color: "#1A1830" }}>Add to Cart</button>
                 <Link href={`/contact?subject=Make%20an%20Offer&item=${encodeURIComponent(artwork.title)}`} className="flex-1 sm:flex-none text-center px-4 sm:px-8 py-3 sm:py-4 rounded-md text-[13px] font-semibold tracking-wider uppercase border transition-all hover:border-[var(--gold)] hover:text-[var(--gold)]" style={{ borderColor: "var(--border)", color: "var(--text)" }}>Make an Offer</Link>
                 <button onClick={() => toggleWishlist(artwork.id)} className="w-[48px] h-[48px] sm:w-[52px] sm:h-[52px] rounded-lg inline-flex items-center justify-center border text-[20px] transition-all hover:border-[var(--rose)] hover:text-[var(--rose)]" style={{ borderColor: "var(--border)", color: "var(--text2)" }}>♡</button>
               </div>
+              </>
             )}
 
             <div className="border-t pt-8 mb-8" style={{ borderColor: "var(--border)" }}>

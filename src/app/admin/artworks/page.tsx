@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { upload } from "@vercel/blob/client";
 import { artworks as initialArtworks } from "@/data/artworks";
 import type { Artwork } from "@/data/artworks";
+import { parsePounds } from "@/lib/pricing";
 import { fetchArtworks, createArtwork, updateArtwork, deleteArtwork } from "@/lib/api";
 
 const gradientPresets = [
@@ -69,9 +70,9 @@ export default function AdminArtworksPage() {
   const loadFromDb = useCallback(async () => {
     try {
       const data = await fetchArtworks();
-      if (data && data.length > 0) {
-        setItems(data);
+      if (Array.isArray(data)) {
         setUseDb(true);
+        if (data.length > 0) setItems(data);
       }
     } catch {
       // DB not available, use static data
@@ -182,7 +183,7 @@ export default function AdminArtworksPage() {
         await deleteArtwork(id);
         await loadFromDb();
       } catch {
-        setItems(items.filter((a) => a.id !== id));
+        alert("Could not delete this artwork. Please try again.");
       }
     } else {
       setItems(items.filter((a) => a.id !== id));
@@ -193,6 +194,15 @@ export default function AdminArtworksPage() {
     e.preventDefault();
     setLoading(true);
 
+    const isForSale = !["sold", "nfs", "unavailable"].includes(form.badge);
+    const hasPrice = (parsePounds(form.price) || 0) > 0 || (parsePounds(form.framedPrice) || 0) > 0;
+    if (isForSale && !hasPrice) {
+      const ok = confirm(
+        "No price entered.\n\nThis painting will show \"Enquire\" on the website instead of a price.\n\nPress OK to save anyway, or Cancel to add a price."
+      );
+      if (!ok) { setLoading(false); return; }
+    }
+
     if (useDb) {
       try {
         if (editId) {
@@ -202,22 +212,14 @@ export default function AdminArtworksPage() {
         }
         await loadFromDb();
       } catch (err) {
-        alert(`Could not save to the live site: ${err instanceof Error ? err.message : "unknown error"}. Please try again.`);
-        // Fallback to local state
-        const slug = form.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-        if (editId) {
-          setItems(items.map((a) => a.id === editId ? { ...a, ...form, slug, year: parseInt(form.year), price: parseInt(form.price), framedPrice: form.framedPrice ? parseInt(form.framedPrice) : undefined, originalPrice: form.originalPrice ? parseInt(form.originalPrice) : undefined, badge: (form.badge || undefined) as Artwork["badge"] } : a));
-        } else {
-          setItems([{ id: Date.now().toString(), slug, ...form, year: parseInt(form.year), price: parseInt(form.price), framedPrice: form.framedPrice ? parseInt(form.framedPrice) : undefined, originalPrice: form.originalPrice ? parseInt(form.originalPrice) : undefined, badge: (form.badge || undefined) as Artwork["badge"], collection: form.category } as Artwork, ...items]);
-        }
+        alert(`Could not save: ${err instanceof Error ? err.message : "unknown error"}.\n\nYour changes are still in the form \u2014 please try again.`);
+        setLoading(false);
+        return;
       }
     } else {
-      const slug = form.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-      if (editId) {
-        setItems(items.map((a) => a.id === editId ? { ...a, ...form, slug, year: parseInt(form.year), price: parseInt(form.price), framedPrice: form.framedPrice ? parseInt(form.framedPrice) : undefined, originalPrice: form.originalPrice ? parseInt(form.originalPrice) : undefined, badge: (form.badge || undefined) as Artwork["badge"] } : a));
-      } else {
-        setItems([{ id: Date.now().toString(), slug, ...form, year: parseInt(form.year), price: parseInt(form.price), framedPrice: form.framedPrice ? parseInt(form.framedPrice) : undefined, originalPrice: form.originalPrice ? parseInt(form.originalPrice) : undefined, badge: (form.badge || undefined) as Artwork["badge"], collection: form.category } as Artwork, ...items]);
-      }
+      alert("The website database is not reachable right now, so nothing can be saved. Please refresh the page and try again.");
+      setLoading(false);
+      return;
     }
 
     setShowForm(false);
@@ -308,15 +310,16 @@ export default function AdminArtworksPage() {
                   </div>
                   <div>
                     <label className="block text-[12px] uppercase tracking-wider font-semibold mb-2" style={{ color: "var(--text3)" }}>Unframed Price (£)</label>
-                    <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Optional" className="w-full px-4 py-2.5 rounded-lg text-[14px] border outline-none focus:border-[var(--gold)]" style={{ background: "var(--input-bg)", borderColor: "var(--border)", color: "var(--text)" }} />
+                    <input type="number" min="0" step="any" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Optional" className="w-full px-4 py-2.5 rounded-lg text-[14px] border outline-none focus:border-[var(--gold)]" style={{ background: "var(--input-bg)", borderColor: "var(--border)", color: "var(--text)" }} />
                   </div>
                   <div>
                     <label className="block text-[12px] uppercase tracking-wider font-semibold mb-2" style={{ color: "var(--text3)" }}>Original £ <span className="normal-case font-normal opacity-60">(was)</span></label>
-                    <input type="number" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} placeholder="for discounts" className="w-full px-4 py-2.5 rounded-lg text-[14px] border outline-none focus:border-[var(--gold)]" style={{ background: "var(--input-bg)", borderColor: "var(--border)", color: "var(--text)" }} />
+                    <input type="number" min="0" step="any" value={form.originalPrice} onChange={(e) => setForm({ ...form, originalPrice: e.target.value })} placeholder="for discounts" className="w-full px-4 py-2.5 rounded-lg text-[14px] border outline-none focus:border-[var(--gold)]" style={{ background: "var(--input-bg)", borderColor: "var(--border)", color: "var(--text)" }} />
                   </div>
                   <div>
                     <label className="block text-[12px] uppercase tracking-wider font-semibold mb-2" style={{ color: "var(--text3)" }}>Framed Price (£)</label>
-                    <input type="number" value={form.framedPrice} onChange={(e) => setForm({ ...form, framedPrice: e.target.value })} placeholder="Optional" className="w-full px-4 py-2.5 rounded-lg text-[14px] border outline-none focus:border-[var(--gold)]" style={{ background: "var(--input-bg)", borderColor: "var(--border)", color: "var(--text)" }} />
+                    <input type="number" min="0" step="any" value={form.framedPrice} onChange={(e) => setForm({ ...form, framedPrice: e.target.value })} placeholder="Optional" className="w-full px-4 py-2.5 rounded-lg text-[14px] border outline-none focus:border-[var(--gold)]" style={{ background: "var(--input-bg)", borderColor: "var(--border)", color: "var(--text)" }} />
+                    <p className="text-[10px] mt-1" style={{ color: "var(--text3)" }}>Fill at least one price</p>
                   </div>
                   <div>
                     <label className="block text-[12px] uppercase tracking-wider font-semibold mb-2" style={{ color: "var(--text3)" }}>Status</label>
@@ -481,7 +484,15 @@ export default function AdminArtworksPage() {
                   </td>
                   <td className="px-6 py-3 font-medium">{art.title}</td>
                   <td className="px-6 py-3" style={{ color: "var(--text2)" }}>{categoryDisplay[art.category] || art.category}</td>
-                  <td className="px-6 py-3 font-semibold" style={{ color: "var(--gold)" }}>£{art.price.toLocaleString()}</td>
+                  <td className="px-6 py-3 font-semibold" style={{ color: "var(--gold)" }}>
+                    {(() => {
+                      const fp = (art as unknown as { framedPrice?: number | null }).framedPrice;
+                      const parts = [];
+                      if (art.price > 0) parts.push(`£${art.price.toLocaleString()}`);
+                      if (fp && fp > 0) parts.push(`£${fp.toLocaleString()} framed`);
+                      return parts.length ? parts.join(" / ") : <span style={{ color: "var(--text3)" }}>No price</span>;
+                    })()}
+                  </td>
                   <td className="px-6 py-3">
                     <span className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
                       art.badge === "sold" ? "text-red-400 bg-red-400/10" :

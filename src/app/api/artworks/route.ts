@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parsePounds } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 
 // GET /api/artworks - list all artworks with optional filters
@@ -62,9 +63,9 @@ export async function POST(request: NextRequest) {
         medium: body.medium || "Mixed Media",
         dimensions: body.dimensions || "",
         year: body.year ? parseInt(body.year) : new Date().getFullYear(),
-        price: body.price ? parseInt(body.price) : 0,
-        framedPrice: body.framedPrice ? parseInt(body.framedPrice) : null,
-        originalPrice: body.originalPrice ? parseInt(body.originalPrice) : null,
+        price: parsePounds(body.price) ?? 0,
+        framedPrice: parsePounds(body.framedPrice) || null,
+        originalPrice: parsePounds(body.originalPrice) || null,
         description: body.description || "",
         gradient: body.gradient || "linear-gradient(135deg, #667eea, #764ba2)",
         imageUrl: body.imageUrl || null,

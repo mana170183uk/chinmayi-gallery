@@ -17,3 +17,12 @@ export function artworkPrice(a: { price?: number | null; framedPrice?: number | 
   if (a.framedPrice && a.framedPrice > 0) return a.framedPrice;
   return 0;
 }
+
+// Parse a price typed in the admin into whole pounds. Accepts "45", "45.50",
+// "£1,200", " 1200 " etc. Returns null for empty/invalid input.
+export function parsePounds(v: unknown): number | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v) : null;
+  const n = parseFloat(String(v).replace(/[£,\s]/g, ""));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+}

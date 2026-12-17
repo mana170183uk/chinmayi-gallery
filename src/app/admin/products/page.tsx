@@ -78,8 +78,17 @@ export default function AdminProductsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = { ...form, price: form.price, id: editId, additionalImages };
-    if (editId) await fetch("/api/products", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    else await fetch("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    try {
+      const res = await fetch("/api/products", { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(`Could not save: ${err.error || res.statusText}. Your changes are still in the form — please try again.`);
+        return;
+      }
+    } catch {
+      alert("Could not reach the server. Check your internet connection and try again.");
+      return;
+    }
     setShowForm(false); setEditId(null); setForm(emptyForm); setAdditionalImages([]); load();
   };
 

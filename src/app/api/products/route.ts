@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parsePounds } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
@@ -18,72 +19,80 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const slug = body.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+  try {
+    const body = await request.json();
+    const slug = body.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
 
-  const product = await prisma.product.create({
-    data: {
-      title: body.title,
-      slug,
-      type: body.type,
-      description: body.description || "",
-      price: body.price ? parseInt(body.price) : 0,
-      originalPrice: body.originalPrice ? parseInt(body.originalPrice) : null,
-      imageUrl: body.imageUrl || null,
-      gradient: body.gradient || "linear-gradient(135deg, #667eea, #764ba2)",
-      badge: body.badge || null,
-      material: body.material || null,
-      sizes: body.sizes || null,
-      inStock: body.inStock !== false,
-      ...(body.additionalImages?.length > 0 && {
-        images: {
-          create: body.additionalImages.map((img: { url: string; label?: string }, i: number) => ({
-            url: img.url,
-            label: img.label || null,
-            sortOrder: i,
-          })),
-        },
-      }),
-    },
-    include: { images: true },
-  });
+    const product = await prisma.product.create({
+      data: {
+        title: body.title,
+        slug,
+        type: body.type,
+        description: body.description || "",
+        price: parsePounds(body.price) ?? 0,
+        originalPrice: parsePounds(body.originalPrice) || null,
+        imageUrl: body.imageUrl || null,
+        gradient: body.gradient || "linear-gradient(135deg, #667eea, #764ba2)",
+        badge: body.badge || null,
+        material: body.material || null,
+        sizes: body.sizes || null,
+        inStock: body.inStock !== false,
+        ...(body.additionalImages?.length > 0 && {
+          images: {
+            create: body.additionalImages.map((img: { url: string; label?: string }, i: number) => ({
+              url: img.url,
+              label: img.label || null,
+              sortOrder: i,
+            })),
+          },
+        }),
+      },
+      include: { images: true },
+    });
 
-  return NextResponse.json(product, { status: 201 });
+    return NextResponse.json(product, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Save failed" }, { status: 500 });
+  }
 }
 
 export async function PUT(request: NextRequest) {
-  const body = await request.json();
-  // Delete old additional images if new ones provided
-  if (body.additionalImages !== undefined) {
-    await prisma.productImage.deleteMany({ where: { productId: body.id } });
-  }
+  try {
+    const body = await request.json();
+    // Delete old additional images if new ones provided
+    if (body.additionalImages !== undefined) {
+      await prisma.productImage.deleteMany({ where: { productId: body.id } });
+    }
 
-  const product = await prisma.product.update({
-    where: { id: body.id },
-    data: {
-      title: body.title,
-      description: body.description,
-      price: body.price ? parseInt(body.price) : 0,
-      originalPrice: body.originalPrice ? parseInt(body.originalPrice) : null,
-      imageUrl: body.imageUrl,
-      gradient: body.gradient,
-      badge: body.badge || null,
-      material: body.material,
-      sizes: body.sizes,
-      inStock: body.inStock,
-      ...(body.additionalImages?.length > 0 && {
-        images: {
-          create: body.additionalImages.map((img: { url: string; label?: string }, i: number) => ({
-            url: img.url,
-            label: img.label || null,
-            sortOrder: i,
-          })),
-        },
-      }),
-    },
-    include: { images: true },
-  });
-  return NextResponse.json(product);
+    const product = await prisma.product.update({
+      where: { id: body.id },
+      data: {
+        title: body.title,
+        description: body.description,
+        price: parsePounds(body.price) ?? 0,
+        originalPrice: parsePounds(body.originalPrice) || null,
+        imageUrl: body.imageUrl,
+        gradient: body.gradient,
+        badge: body.badge || null,
+        material: body.material,
+        sizes: body.sizes,
+        inStock: body.inStock,
+        ...(body.additionalImages?.length > 0 && {
+          images: {
+            create: body.additionalImages.map((img: { url: string; label?: string }, i: number) => ({
+              url: img.url,
+              label: img.label || null,
+              sortOrder: i,
+            })),
+          },
+        }),
+      },
+      include: { images: true },
+    });
+    return NextResponse.json(product);
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Save failed" }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: NextRequest) {
