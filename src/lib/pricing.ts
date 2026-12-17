@@ -8,3 +8,12 @@ export function discountPercent(
   if (!price || !originalPrice || originalPrice <= price) return null;
   return Math.round((1 - price / originalPrice) * 100);
 }
+
+// The price a buyer actually pays for an artwork. The admin form has separate
+// "Unframed" and "Framed" price fields and many pieces only have a framed
+// price, so fall back to framedPrice when the unframed price is empty/0.
+export function artworkPrice(a: { price?: number | null; framedPrice?: number | null }): number {
+  if (a.price && a.price > 0) return a.price;
+  if (a.framedPrice && a.framedPrice > 0) return a.framedPrice;
+  return 0;
+}

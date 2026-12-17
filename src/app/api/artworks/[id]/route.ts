@@ -42,7 +42,7 @@ export async function PUT(
       ...(body.medium && { medium: body.medium }),
       ...(body.dimensions && { dimensions: body.dimensions }),
       ...(body.year && { year: parseInt(body.year) }),
-      ...(body.price && { price: parseInt(body.price) }),
+      ...(body.price !== undefined && { price: parseInt(body.price) || 0 }),
       ...(body.framedPrice !== undefined && { framedPrice: body.framedPrice ? parseInt(body.framedPrice) : null }),
       ...(body.originalPrice !== undefined && { originalPrice: body.originalPrice ? parseInt(body.originalPrice) : null }),
       ...(body.description && { description: body.description }),

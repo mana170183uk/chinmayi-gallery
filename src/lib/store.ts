@@ -1,6 +1,7 @@
 "use client";
 
 import { Artwork } from "@/data/artworks";
+import { artworkPrice } from "@/lib/pricing";
 
 // Simple global state (no external dependency needed)
 type Listener = () => void;
@@ -107,7 +108,7 @@ export function addToCart(
           id: (input as Artwork).id,
           kind,
           title: (input as Artwork).title,
-          price: (input as Artwork).price,
+          price: artworkPrice(input as Artwork),
           imageUrl: (input as Artwork).imageUrl,
           slug: (input as Artwork).slug,
           subtitle: (input as Artwork).medium,

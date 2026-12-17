@@ -6,6 +6,7 @@ import ArtworkCard from "@/components/ArtworkCard";
 import NewsletterForm from "@/components/NewsletterForm";
 import { addToCart } from "@/lib/store";
 import type { Artwork } from "@/data/artworks";
+import { artworkPrice } from "@/lib/pricing";
 
 interface Collection {
   id: string;
@@ -170,7 +171,7 @@ export default function HomeClient({ artworks, featuredWorks, featured, testimon
               <div className="text-[13px] mb-6" style={{ color: "var(--text3)" }}>{featured.dimensions}</div>
               <p className="text-[15px] leading-relaxed mb-7" style={{ color: "var(--text2)" }}>{featured.description}</p>
               <div className="font-[Playfair_Display] text-[34px] font-bold mb-7" style={{ color: "var(--gold)" }}>
-                £{featured.price.toLocaleString()}
+                £{artworkPrice(featured).toLocaleString()}
                 {featured.originalPrice && <span className="text-[18px] line-through ml-3 font-normal" style={{ color: "var(--text3)" }}>£{featured.originalPrice.toLocaleString()}</span>}
               </div>
               <div className="flex gap-3 items-center flex-wrap">

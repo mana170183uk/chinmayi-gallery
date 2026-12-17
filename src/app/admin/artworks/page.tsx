@@ -201,7 +201,8 @@ export default function AdminArtworksPage() {
           await createArtwork({ ...form, collection: form.category });
         }
         await loadFromDb();
-      } catch {
+      } catch (err) {
+        alert(`Could not save to the live site: ${err instanceof Error ? err.message : "unknown error"}. Please try again.`);
         // Fallback to local state
         const slug = form.title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
         if (editId) {

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { addToCart, toggleWishlist } from "@/lib/store";
 import ArtworkCard from "@/components/ArtworkCard";
-import { discountPercent } from "@/lib/pricing";
+import { discountPercent, artworkPrice } from "@/lib/pricing";
 import type { Artwork } from "@/data/artworks";
 
 interface Props {
@@ -216,9 +216,9 @@ export default function ArtworkDetailClient({ artwork, related }: Props) {
                 <p className="text-white/50 text-[12px]">{artwork.medium} &bull; {artwork.dimensions}</p>
               </div>
               <div className="flex items-center gap-4">
-                {artwork.price > 0 && (
+                {artworkPrice(artwork) > 0 && (
                   <span className="text-white font-[Playfair_Display] text-[20px] font-bold" style={{ color: "var(--gold)" }}>
-                    £{artwork.price.toLocaleString()}
+                    £{artworkPrice(artwork).toLocaleString()}
                   </span>
                 )}
                 {artwork.badge !== "sold" && (

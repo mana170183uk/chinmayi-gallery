@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import ArtworkCard from "@/components/ArtworkCard";
 import type { Artwork } from "@/data/artworks";
+import { artworkPrice } from "@/lib/pricing";
 
 const categories = ["all", "landscape", "portrait", "palm-leaf-etching", "indian-styled-art", "contemporary", "prints"];
 
@@ -53,8 +54,8 @@ function GalleryContent({ artworks }: { artworks: Artwork[] }) {
       );
     }
 
-    if (sortBy === "price-low") list = [...list].sort((a, b) => a.price - b.price);
-    if (sortBy === "price-high") list = [...list].sort((a, b) => b.price - a.price);
+    if (sortBy === "price-low") list = [...list].sort((a, b) => artworkPrice(a) - artworkPrice(b));
+    if (sortBy === "price-high") list = [...list].sort((a, b) => artworkPrice(b) - artworkPrice(a));
     if (sortBy === "newest") list = [...list].sort((a, b) => b.year - a.year);
 
     return list;
