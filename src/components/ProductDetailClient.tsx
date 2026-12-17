@@ -165,7 +165,7 @@ export default function ProductDetailClient({ product }: { product: Product }) {
                     }
                     addToCart(
                       {
-                        id: product.id,
+                        id: selectedSize ? `${product.id}::${selectedSize}` : product.id,
                         kind: "product",
                         title: selectedSize ? `${product.title} (${selectedSize})` : product.title,
                         price: product.price,

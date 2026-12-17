@@ -21,7 +21,7 @@ export default function ArtworkDetailClient({ artwork, related }: Props) {
   // can have both versions, and the order shows "(Framed)".
   const addChosenToCart = () => {
     if (hasBoth && framed) {
-      addToCart({ id: `${artwork.id}-framed`, kind: "artwork", title: `${artwork.title} (Framed)`, price: artwork.framedPrice!, imageUrl: artwork.imageUrl, slug: artwork.slug, subtitle: artwork.medium });
+      addToCart({ id: `${artwork.id}::framed`, kind: "artwork", title: `${artwork.title} (Framed)`, price: artwork.framedPrice!, imageUrl: artwork.imageUrl, slug: artwork.slug, subtitle: artwork.medium });
     } else {
       addToCart(artwork);
     }

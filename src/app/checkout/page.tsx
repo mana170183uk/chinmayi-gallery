@@ -10,6 +10,7 @@ import {
   setCartOpen,
   removeFromCart,
   type CartLineItem,
+  syncCartFromServer,
 } from "@/lib/store";
 
 interface CartItem {
@@ -75,8 +76,6 @@ export default function CheckoutPage() {
     }
     setError("");
     setSubmitting(true);
-    const shipping = calcShipping(total, customer.postcode);
-    const grandTotal = total + shipping.cost;
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -89,18 +88,14 @@ export default function CheckoutPage() {
           items: items.map((ci) => ({
             id: ci.item.id,
             kind: ci.item.kind,
-            title: ci.item.title,
             price: ci.item.price,
             quantity: ci.quantity,
           })),
-          subtotal: total,
-          shipping: shipping.cost,
-          shippingReason: shipping.reason,
-          total: grandTotal,
         }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
+        if (Array.isArray(d.items)) syncCartFromServer(d.items);
         setError(d.error || "Could not place your order. Please try again or contact us.");
         setSubmitting(false);
         return;

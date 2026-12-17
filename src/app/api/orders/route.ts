@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
+import { priceCart, type IncomingItem } from "@/lib/orderPricing";
 
 const TO_EMAIL = "chinmayi_n@yahoo.com";
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "ChinuN Orders <onboarding@resend.dev>";
@@ -47,23 +48,13 @@ export async function GET() {
   }
 }
 
-interface CheckoutItem {
-  id: string;
-  kind: "artwork" | "product" | "book";
-  title: string;
-  price: number;
-  quantity: number;
-}
-
 export async function POST(request: NextRequest) {
   let body: {
     customerName?: string;
     customerEmail?: string;
     shippingAddress?: string;
     postcode?: string;
-    items?: CheckoutItem[];
-    subtotal?: number;
-    total?: number;
+    items?: IncomingItem[];
   };
   try {
     body = await request.json();
@@ -75,21 +66,45 @@ export async function POST(request: NextRequest) {
   const email = (body.customerEmail || "").trim();
   const address = (body.shippingAddress || "").trim();
   const postcode = (body.postcode || "").trim();
-  const items = body.items || [];
-  const subtotal = typeof body.subtotal === "number" ? body.subtotal : items.reduce((s, i) => s + i.price * i.quantity, 0);
-
-  // Recompute shipping server-side so the client can't manipulate it
-  const shippingInfo = calcShipping(subtotal, postcode);
-  const shipping = shippingInfo.cost;
-  const shippingReason = shippingInfo.reason;
-  const total = subtotal + shipping;
+  const incoming = Array.isArray(body.items) ? body.items : [];
 
   if (!name || !email || !address || !postcode) {
     return NextResponse.json({ error: "Name, email, shipping address and postcode are required." }, { status: 400 });
   }
-  if (items.length === 0) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+  }
+  if (incoming.length === 0) {
     return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
   }
+
+  // Look up every price and title in the database — never trust the browser.
+  let priced;
+  try {
+    priced = await priceCart(incoming);
+  } catch (e) {
+    console.error("Order pricing failed:", e);
+    return NextResponse.json({ error: "We couldn't check your basket just now. Please try again in a moment." }, { status: 503 });
+  }
+  if (priced.problems.length > 0) {
+    return NextResponse.json(
+      { error: priced.problems.map((p) => p.message).join(" ") + " Please remove it from your basket to continue.", problems: priced.problems, items: priced.items },
+      { status: 409 }
+    );
+  }
+  if (priced.priceChanged) {
+    return NextResponse.json(
+      { error: "Some prices in your basket have been updated. Please check the new total and place your order again.", items: priced.items },
+      { status: 409 }
+    );
+  }
+
+  const items = priced.items;
+  const subtotal = priced.subtotal;
+  const shippingInfo = calcShipping(subtotal, postcode);
+  const shipping = shippingInfo.cost;
+  const shippingReason = shippingInfo.reason;
+  const total = subtotal + shipping;
 
   const reference = genReference();
 

@@ -141,6 +141,18 @@ export function removeFromCart(itemId: string, kind?: CartItemKind) {
   notify();
 }
 
+// Replace basket prices/titles/quantities with the server's checked values.
+export function syncCartFromServer(updated: { id: string; kind: CartItemKind; title: string; price: number; quantity: number }[]) {
+  state = {
+    ...state,
+    cart: state.cart.map((ci) => {
+      const u = updated.find((x) => x.id === ci.item.id && x.kind === ci.item.kind);
+      return u ? { item: { ...ci.item, title: u.title, price: u.price }, quantity: u.quantity } : ci;
+    }),
+  };
+  notify();
+}
+
 export function toggleWishlist(itemId: string) {
   const has = state.wishlist.includes(itemId);
   state = {
